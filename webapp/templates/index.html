@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price Anomaly Classifier - Dashboard</title>
+    
+    <!-- CSS Libraries -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #50c878;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --dark-bg: #2c3e50;
+            --light-bg: #ecf0f1;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-bg);
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color), #357abd);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-bottom: 1.5rem;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+        }
+        
+        .stat-card .stat-icon {
+            font-size: 2.5rem;
+            color: var(--primary-color);
+        }
+        
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--dark-bg);
+        }
+        
+        .stat-card .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+        
+        .feature-card {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            min-height: 400px;
+        }
+        
+        .feature-card h3 {
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 0.5rem;
+        }
+        
+        .btn-primary-custom {
+            background: linear-gradient(135deg, var(--primary-color), #357abd);
+            border: none;
+            padding: 0.6rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(74, 144, 226, 0.4);
+        }
+        
+        .btn-success-custom {
+            background: linear-gradient(135deg, var(--secondary-color), #3da560);
+            border: none;
+            padding: 0.6rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 500;
+            color: white;
+        }
+        
+        .anomaly-badge {
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+        
+        .anomaly-high {
+            background-color: #fee;
+            color: #c00;
+        }
+        
+        .anomaly-medium {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .anomaly-low {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .results-table {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .loading-spinner.active {
+            display: block;
+        }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .calendar-item {
+            background: white;
+            border-left: 4px solid var(--secondary-color);
+            padding: 1rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .calendar-item h5 {
+            color: var(--dark-bg);
+            margin-bottom: 0.5rem;
+        }
+        
+        .calendar-item .best-time {
+            color: var(--secondary-color);
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        .savings-badge {
+            background: linear-gradient(135deg, var(--secondary-color), #3da560);
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 1rem;
+        }
+        
+        .error-message {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            display: none;
+        }
+        
+        .error-message.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-graph-up-arrow"></i> Price Anomaly Classifier
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#stats">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#anomalies">Anomalies</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#buying-guide">Buying Guide</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container-fluid mt-4">
+        
+        <!-- Statistics Section -->
+        <section id="stats" class="mb-5">
+            <h2 class="mb-4"><i class="bi bi-bar-chart-fill"></i> Overview Statistics</h2>
+            <div class="row" id="statsContainer">
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="stat-label">Total Listings</div>
+                                <div class="stat-value" id="totalListings">-</div>
+                            </div>
+                            <i class="bi bi-database stat-icon"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="stat-label">Categories</div>
+                                <div class="stat-value" id="totalCategories">-</div>
+                            </div>
+                            <i class="bi bi-tags stat-icon"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="stat-label">Stores</div>
+                                <div class="stat-value" id="totalStores">-</div>
+                            </div>
+                            <i class="bi bi-shop stat-icon"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="stat-label">Avg Price</div>
+                                <div class="stat-value" id="avgPrice">-</div>
+                            </div>
+                            <i class="bi bi-currency-dollar stat-icon"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Anomaly Detection Section -->
+        <section id="anomalies" class="mb-5">
+            <div class="feature-card">
+                <h3><i class="bi bi-exclamation-triangle-fill"></i> Anomaly Detection</h3>
+                
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Detection Method</label>
+                        <select class="form-select" id="anomalyMethod">
+                            <option value="combined">Combined (Best)</option>
+                            <option value="zscore">Z-Score</option>
+                            <option value="mad">MAD</option>
+                            <option value="iqr">IQR</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Category (Optional)</label>
+                        <select class="form-select" id="anomalyCategory">
+                            <option value="">All Categories</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Store (Optional)</label>
+                        <select class="form-select" id="anomalyStore">
+                            <option value="">All Stores</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">&nbsp;</label>
+                        <button class="btn btn-primary-custom w-100" onclick="detectAnomalies()">
+                            <i class="bi bi-search"></i> Detect Anomalies
+                        </button>
+                    </div>
+                </div>
+
+                <div class="loading-spinner" id="anomalyLoading">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Analyzing prices...</p>
+                </div>
+
+                <div class="error-message" id="anomalyError"></div>
+
+                <div id="anomalyResults" style="display: none;">
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <div class="stat-card">
+                                <div class="stat-label">Total Analyzed</div>
+                                <div class="stat-value" id="anomalyTotalAnalyzed">0</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card">
+                                <div class="stat-label">Anomalies Found</div>
+                                <div class="stat-value text-danger" id="anomalyTotalFound">0</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card">
+                                <div class="stat-label">Anomaly Rate</div>
+                                <div class="stat-value" id="anomalyRate">0%</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-card">
+                                <div class="stat-label">Avg Score</div>
+                                <div class="stat-value" id="anomalyAvgScore">0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h5>Top Anomalies</h5>
+                    <div class="results-table">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Store</th>
+                                    <th>Price</th>
+                                    <th>Score</th>
+                                    <th>Severity</th>
+                                </tr>
+                            </thead>
+                            <tbody id="anomalyTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- Buying Guide Section -->
+        <section id="buying-guide" class="mb-5">
+            <div class="feature-card">
+                <h3><i class="bi bi-calendar-check-fill"></i> Optimal Buying Time Guide</h3>
+                <p class="text-muted">Find the best time to buy products based on historical price patterns</p>
+                
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Category</label>
+                        <select class="form-select" id="buyingCategory" aria-label="Select ML trained category">
+                        </select>
+                        <div class="form-text">Only categories with a cached model training are listed.</div>
+                        <div class="form-text text-muted" id="buyingGuideMeta"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">&nbsp;</label>
+                        <button class="btn btn-success-custom w-100" onclick="getBuyingGuide()">
+                            <i class="bi bi-calendar-date"></i> Get Recommendations
+                        </button>
+                    </div>
+                </div>
+
+                <div class="loading-spinner" id="buyingLoading">
+                    <div class="spinner-border text-success" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2" id="buyingStatusMessage">Preparing your recommendations...</p>
+                </div>
+
+                <div class="error-message" id="buyingError"></div>
+
+                <div id="buyingResults" style="display: none;">
+                    <div id="buyingCalendar" class="calendar-grid"></div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    const API_BASE = `${window.location.origin}/api`;
+    let buyingGuideGeneratedAt = null;
+
+        // Load initial data
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStats();
+            loadCategories();
+            loadStores();
+        });
+
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/stats`);
+                const data = await response.json();
+                
+                document.getElementById('totalListings').textContent = data.total_listings.toLocaleString();
+                document.getElementById('totalCategories').textContent = data.total_categories;
+                document.getElementById('totalStores').textContent = data.total_stores;
+                document.getElementById('avgPrice').textContent = '$' + data.avg_price.toFixed(2);
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function loadCategories() {
+            try {
+                const response = await fetch(`${API_BASE}/categories`);
+                const data = await response.json();
+                
+                const selects = ['anomalyCategory', 'buyingCategory'];
+                selects.forEach(selectId => {
+                    const select = document.getElementById(selectId);
+                    if (!select) return;
+                    // For anomaly detection, load all categories
+                    if (selectId === 'anomalyCategory') {
+                        data.categories.forEach(category => {
+                            const option = document.createElement('option');
+                            option.value = category;
+                            option.textContent = category;
+                            select.appendChild(option);
+                        });
+                    }
+                });
+                // Populate ML trained categories separately
+                try {
+                    const mlResp = await fetch(`${API_BASE}/ml-trained-categories`);
+                    const mlData = await mlResp.json();
+                    const select = document.getElementById('buyingCategory');
+                    if (select) {
+                        select.innerHTML = '';
+                        const placeholder = document.createElement('option');
+                        placeholder.value = '';
+                        placeholder.textContent = 'Select a category';
+                        placeholder.disabled = true;
+                        placeholder.selected = true;
+                        select.appendChild(placeholder);
+                    }
+                    const metaEl = document.getElementById('buyingGuideMeta');
+                    if (metaEl) {
+                        metaEl.textContent = '';
+                    }
+                    // If none trained yet, keep empty and add placeholder
+                    if (!mlData.error && mlData.categories && mlData.categories.length > 0) {
+                        buyingGuideGeneratedAt = mlData.generated_at || null;
+                        mlData.categories.forEach(category => {
+                            const option = document.createElement('option');
+                            option.value = category;
+                            option.textContent = category;
+                            select.appendChild(option);
+                        });
+                        if (metaEl) {
+                            if (buyingGuideGeneratedAt) {
+                                const dt = new Date(buyingGuideGeneratedAt);
+                                const display = Number.isNaN(dt.valueOf()) ? buyingGuideGeneratedAt : dt.toLocaleString();
+                                metaEl.textContent = `Recommendations last refreshed ${display}.`;
+                            } else {
+                                metaEl.textContent = 'Using locally stored recommendations.';
+                            }
+                        }
+                    } else {
+                        const opt = document.createElement('option');
+                        opt.value = '';
+                        opt.textContent = 'No cached recommendations yet';
+                        opt.disabled = true;
+                        opt.selected = true;
+                        select.appendChild(opt);
+                        if (metaEl) {
+                            metaEl.textContent = mlData.message || 'No cached recommendations found. Run the precompute script or trigger training in the app.';
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Failed to load ML trained categories', e);
+                    const metaEl = document.getElementById('buyingGuideMeta');
+                    if (metaEl) {
+                        metaEl.textContent = 'Failed to load cached recommendation list.';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading categories:', error);
+            }
+        }
+
+        async function loadStores() {
+            try {
+                const response = await fetch(`${API_BASE}/stores`);
+                const data = await response.json();
+                
+                const select = document.getElementById('anomalyStore');
+                data.stores.forEach(store => {
+                    const option = document.createElement('option');
+                    option.value = store;
+                    option.textContent = store;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading stores:', error);
+            }
+        }
+
+        async function detectAnomalies() {
+            const method = document.getElementById('anomalyMethod').value;
+            const category = document.getElementById('anomalyCategory').value;
+            const store = document.getElementById('anomalyStore').value;
+            
+            // Show loading
+            document.getElementById('anomalyLoading').classList.add('active');
+            document.getElementById('anomalyResults').style.display = 'none';
+            document.getElementById('anomalyError').classList.remove('active');
+            
+            try {
+                const response = await fetch(`${API_BASE}/anomalies`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({method, category, store})
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // Update stats
+                document.getElementById('anomalyTotalAnalyzed').textContent = data.stats.total_analyzed.toLocaleString();
+                document.getElementById('anomalyTotalFound').textContent = data.stats.total_anomalies.toLocaleString();
+                document.getElementById('anomalyRate').textContent = data.stats.anomaly_rate + '%';
+                document.getElementById('anomalyAvgScore').textContent = data.stats.avg_anomaly_score;
+                
+                // Update table
+                const tbody = document.getElementById('anomalyTableBody');
+                tbody.innerHTML = '';
+                
+                data.anomalies.forEach(anomaly => {
+                    const row = document.createElement('tr');
+                    
+                    // Get the score based on method (combined_score, zscore, etc.)
+                    const score = anomaly.combined_score || anomaly.zscore || anomaly.mad_score || 
+                                 anomaly.iqr_score || anomaly.isolation_forest_score || 0;
+                    
+                    const severity = score > 0.8 ? 'high' : 
+                                   score > 0.5 ? 'medium' : 'low';
+                    const severityLabel = severity.charAt(0).toUpperCase() + severity.slice(1);
+                    
+                    row.innerHTML = `
+                        <td>${(anomaly.name || 'N/A').substring(0, 50)}...</td>
+                        <td>${anomaly.store || 'N/A'}</td>
+                        <td>$${(anomaly.price || 0).toFixed(2)}</td>
+                        <td>${score.toFixed(3)}</td>
+                        <td><span class="anomaly-badge anomaly-${severity}">${severityLabel}</span></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                document.getElementById('anomalyResults').style.display = 'block';
+            } catch (error) {
+                const errorDiv = document.getElementById('anomalyError');
+                errorDiv.textContent = 'Error: ' + error.message;
+                errorDiv.classList.add('active');
+            } finally {
+                document.getElementById('anomalyLoading').classList.remove('active');
+            }
+        }
+
+        async function getBuyingGuide() {
+            const category = document.getElementById('buyingCategory').value;
+            const statusEl = document.getElementById('buyingStatusMessage');
+            const errorDiv = document.getElementById('buyingError');
+            const metaEl = document.getElementById('buyingGuideMeta');
+
+            if (!category) {
+                errorDiv.textContent = 'Error: Please choose a category to view recommendations.';
+                errorDiv.classList.add('active');
+                return;
+            }
+
+            document.getElementById('buyingLoading').classList.add('active');
+            document.getElementById('buyingResults').style.display = 'none';
+            errorDiv.classList.remove('active');
+
+            if (statusEl) {
+                statusEl.textContent = 'Loading cached recommendation...';
+            }
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 15000);
+                const response = await fetch(`${API_BASE}/buying-guide`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({category}),
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+
+                const payload = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    const message = payload.error || `Request failed with status ${response.status}`;
+                    throw new Error(message);
+                }
+
+                if (!payload.recommendation) {
+                    throw new Error('No recommendation data returned for this category.');
+                }
+
+                const calendar = document.getElementById('buyingCalendar');
+                calendar.innerHTML = '';
+                const rec = payload.recommendation;
+                const item = createCalendarItem(rec);
+                calendar.appendChild(item);
+                document.getElementById('buyingResults').style.display = 'block';
+
+                if (payload.generated_at) {
+                    buyingGuideGeneratedAt = payload.generated_at;
+                }
+
+                if (metaEl && buyingGuideGeneratedAt) {
+                    const dt = new Date(buyingGuideGeneratedAt);
+                    const display = Number.isNaN(dt.valueOf()) ? buyingGuideGeneratedAt : dt.toLocaleString();
+                    metaEl.textContent = `Recommendations last refreshed ${display}.`;
+                }
+            } catch (error) {
+                const msg = error.name === 'AbortError'
+                    ? 'Request timed out while retrieving cached recommendation.'
+                    : error.message;
+                errorDiv.textContent = 'Error: ' + msg;
+                errorDiv.classList.add('active');
+            } finally {
+                document.getElementById('buyingLoading').classList.remove('active');
+                if (statusEl) {
+                    statusEl.textContent = 'Preparing your recommendations...';
+                }
+            }
+        }
+
+        function createCalendarItem(rec) {
+            const div = document.createElement('div');
+            div.className = 'calendar-item';
+            
+            const bestTime = rec.best_time || rec.best_date_range || rec.date_range_label || 'N/A';
+            const formatDate = (value) => {
+                if (!value) return 'N/A';
+                const dt = new Date(value);
+                return Number.isNaN(dt.valueOf()) ? value : dt.toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+            };
+            const futureDates = Array.isArray(rec.top_buy_dates) ? rec.top_buy_dates.slice(0, 3) : [];
+            const formattedFutureDates = futureDates.map(formatDate).join(', ');
+            const bestMonths = Array.isArray(rec.best_months) ? rec.best_months.slice(0, 3) : [];
+            
+            // Parse savings percentage
+            let savings = 0;
+            if (typeof rec.potential_savings_pct === 'number') {
+                savings = rec.potential_savings_pct;
+            } else if (typeof rec.potential_savings === 'string') {
+                savings = parseFloat(rec.potential_savings.replace('%', '')) || 0;
+            }
+            
+            // Parse confidence
+            let confidence = 'N/A';
+            if (typeof rec.confidence === 'number') {
+                confidence = rec.confidence.toFixed(0) + '%';
+            } else if (typeof rec.confidence === 'string') {
+                confidence = rec.confidence;
+            }
+            
+            // Format prices (ML uses current_price and predicted_min_price)
+            let currentPrice = 'N/A';
+            let predictedPrice = 'N/A';
+            if (typeof rec.current_price === 'number') {
+                currentPrice = '$' + rec.current_price.toFixed(2);
+            } else if (typeof rec.avg_price === 'number') {
+                currentPrice = '$' + rec.avg_price.toFixed(2);
+            } else if (rec.avg_price) {
+                currentPrice = rec.avg_price;
+            }
+            
+            if (typeof rec.predicted_min_price === 'number') {
+                predictedPrice = '$' + rec.predicted_min_price.toFixed(2);
+            } else if (typeof rec.best_price === 'number') {
+                predictedPrice = '$' + rec.best_price.toFixed(2);
+            } else if (rec.best_price) {
+                predictedPrice = rec.best_price;
+            }
+            
+            // ML status badge
+            let mlBadge = '';
+            if (rec.ml_trained === true) {
+                mlBadge = '<span class="badge bg-success ms-2"><i class="bi bi-cpu"></i> ML</span>';
+            } else if (rec.ml_trained === false) {
+                mlBadge = '<span class="badge bg-warning ms-2"><i class="bi bi-calculator"></i> Stats</span>';
+            }
+            
+            div.innerHTML = `
+                <h5>${rec.category} ${mlBadge}</h5>
+                <div class="best-time">
+                    <i class="bi bi-calendar-check"></i> ${bestTime}
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted">Day ${rec.best_day_of_month || 'N/A'} of the month</small>
+                </div>
+                <div class="mt-2">
+                    <span class="savings-badge">
+                        <i class="bi bi-piggy-bank"></i> Save ${savings.toFixed(1)}%
+                    </span>
+                </div>
+                <div class="mt-2">
+                    <small>
+                        Current: ${currentPrice} → 
+                        Predicted: ${predictedPrice}
+                    </small>
+                </div>
+                <div class="mt-1">
+                    <small class="text-muted">
+                        Confidence: ${confidence} | 
+                        Trend: ${rec.trend || 'N/A'}
+                    </small>
+                </div>
+                ${formattedFutureDates ? `
+                <div class="mt-2">
+                    <small><i class="bi bi-flag"></i> Upcoming buy days: ${formattedFutureDates}</small>
+                </div>` : ''}
+                ${bestMonths.length ? `
+                <div class="mt-1">
+                    <small><i class="bi bi-calendar-event"></i> Best months to plan ahead: ${bestMonths.join(', ')}</small>
+                </div>` : ''}
+            `;
+            
+            return div;
+        }
+    </script>
+</body>
+</html>
