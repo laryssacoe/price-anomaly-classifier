@@ -1,0 +1,83 @@
+# Python virtual environments
+.venv/
+.venv*/
+venv/
+env/
+ENV/
+
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Distribution / packaging
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Data artifacts - raw scraper outputs
+data/raw_listings_*.csv
+data/raw_listings_*.parquet
+data/pretty_listings_*.csv
+
+# Data artifacts - generated reports and visualizations
+data/reports/*.png
+data/reports/*.md
+
+# Data artifacts - anomaly detection outputs
+data/anomalies/*.csv
+data/anomalies/*.parquet
+
+# Data artifacts - causality analysis (deprecated feature)
+data/causality/
+
+# Data artifacts - debug HTML captures
+data/debug/*.html
+
+# Data artifacts - historical backups
+data/historical/
+
+# Data artifacts - logs
+data/logs/
+
+# Temporary test files
+empty.parquet
+test.parquet
+
+# Legacy database (redundant with listings.sqlite)
+data/price_listings.db
+
+# ML model artifacts (can be regenerated)
+data/ml_models/*.pkl
+data/ml_models/*.keras
+data/ml_models/*.h5
+
+# OS generated
+Thumbs.db
+.Spotlight-V100
+.Trashes
+
+# Coverage reports
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+
+# Qodo workspace artifacts
+.qodo/

@@ -1,0 +1,137 @@
+# Price Anomaly Classifier Configuration
+# This file contains settings for scraping, anomaly detection, and reporting
+
+## Anomaly Detection Settings
+anomaly_detection:
+  # Detection method: zscore, mad, iqr, isolation_forest, or combined
+  default_method: "combined"
+  
+  # Group anomalies by these columns (null = global detection)
+  # Example: ["search_term", "store"] for category+store specific detection
+  group_by:
+    - "search_term"
+  
+  # Statistical thresholds
+  thresholds:
+    zscore: 3.0          # Z-score threshold (standard deviations from mean)
+    mad: 3.5             # Median Absolute Deviation threshold
+    iqr_multiplier: 1.5  # Interquartile Range multiplier
+    isolation_contamination: 0.05  # Expected proportion of outliers for Isolation Forest
+  
+  # Ensemble weights for combined method
+  ensemble_weights:
+    zscore: 0.25
+    mad: 0.35
+    isolation_forest: 0.40
+  
+  # Minimum votes needed from methods to flag as anomaly (for combined method)
+  min_method_votes: 2
+
+## Reporting Settings
+reporting:
+  # Generate visualizations in reports
+  include_visualizations: true
+  
+  # Default number of top anomalies to display
+  default_top_k: 20
+  
+  # Output formats
+  formats:
+    - "json"    # Machine-readable summary
+    - "txt"     # Human-readable summary
+    - "csv"     # Top anomalies CSV
+    - "html"    # Optional: HTML report (future)
+  
+  # Visualization types to generate
+  visualizations:
+    - "score_distribution"      # Histogram of anomaly scores
+    - "by_category"             # Anomalies grouped by category
+    - "by_store"                # Anomalies grouped by marketplace
+    - "price_vs_score"          # Scatter plot of price vs anomaly score
+    - "time_series"             # Anomalies over time (if temporal data available)
+
+## Data Storage Settings
+storage:
+  # Data directory (relative to project root)
+  data_dir: "data"
+  
+  # Subdirectories for different artifact types
+  subdirs:
+    raw: "raw"
+    processed: "processed"
+    reports: "reports"
+    anomalies: "anomalies"
+    backfill: "backfill"
+    logs: "logs"
+    debug: "debug"
+  
+  # SQLite database settings
+  sqlite:
+    database_name: "listings.sqlite"
+    table_name: "listings"
+  
+  # File retention policies (optional, for future implementation)
+  retention:
+    raw_csv_days: 90      # Keep raw CSV files for 90 days
+    reports_days: 30      # Keep reports for 30 days
+    anomalies_days: 180   # Keep anomaly data for 180 days
+
+## Scraping Settings
+scraping:
+  # Default stores to scrape
+  stores:
+    - name: "amazon"
+      enabled: true
+      search_term: "wireless earbuds"
+      max_listings: 50
+    
+    - name: "ebay"
+      enabled: true
+      search_term: "wireless earbuds"
+      max_listings: 50
+    
+    - name: "etsy"
+      enabled: false  # Disabled by default
+      search_term: "handmade wireless earbuds"
+      max_listings: 30
+  
+  # Rate limiting and politeness
+  delays:
+    request_delay: 2.5        # Seconds between requests to same domain
+    browser_render_delay: 2.0 # Extra wait after page load (Playwright)
+    storefront_timeout: 30.0  # Navigation timeout
+    sleep_between_terms: 10.0 # Sleep between different search terms
+  
+  # User agent string
+  user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
+
+## Batch Processing Settings
+batch:
+  # Default search terms file
+  search_terms_file: "configs/search_terms.txt"
+  
+  # Batch scraping intervals
+  default_runs: 5
+  default_interval_seconds: 1800  # 30 minutes
+  
+  # Post-processing after batch completion
+  post_processing:
+    generate_report: true
+    score_anomalies: true
+    anomaly_top_k: 20
+
+## Logging Settings
+logging:
+  # Default log level: DEBUG, INFO, WARNING, ERROR, CRITICAL
+  level: "INFO"
+  
+  # Log format
+  format: "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+  
+  # Log to file
+  file_logging:
+    enabled: true
+    directory: "data/logs"
+    filename_pattern: "price_scraper_{date}.log"
+    rotation: "daily"
+    retention_days: 30
